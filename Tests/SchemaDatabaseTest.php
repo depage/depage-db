@@ -53,13 +53,32 @@ class SchemaDatabaseTest extends DepageTests_DatabaseTestCase
         return $row['Create Table'];
     }
     // }}}
+    // {{{ assertShowCreateEquals
+    /**
+     * Compares SHOW CREATE TABLE output, ignoring the collation.
+     *
+     * SHOW CREATE TABLE reports the effective collation of the table,
+     * which is inherited from the database or server configuration when
+     * the CREATE TABLE does not specify one. MariaDB 11 changed the
+     * default collation for utf8mb4 from utf8mb4_general_ci to
+     * utf8mb4_uca1400_ai_ci, so the same schema is rendered differently
+     * on differently configured servers. The collation is not something
+     * the Schema class manages, so it must not break the comparison.
+     */
+    private function assertShowCreateEquals(string $expected, string $actual): void
+    {
+        $withoutCollation = fn (string $sql): string => preg_replace('/ COLLATE=\S+/', '', $sql);
+
+        $this->assertEquals($withoutCollation($expected), $withoutCollation($actual));
+    }
+    // }}}
 
     // {{{ testCompleteUpdate
     public function testCompleteUpdate()
     {
         $this->schema->loadFile(__DIR__ . '/Fixtures/TestFile.sql');
         $this->schema->update();
-        $this->assertEquals($this->finalShowCreate, $this->showCreateTestTable());
+        $this->assertShowCreateEquals($this->finalShowCreate, $this->showCreateTestTable());
     }
     // }}}
     // {{{ testIncrementalUpdates
@@ -73,11 +92,11 @@ class SchemaDatabaseTest extends DepageTests_DatabaseTestCase
         "  `pid` int(10) unsigned NOT NULL DEFAULT 0\n" .
         ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='version 0.1'";
 
-        $this->assertEquals($firstVersion, $this->showCreateTestTable());
+        $this->assertShowCreateEquals($firstVersion, $this->showCreateTestTable());
 
         $this->schema->loadFile(__DIR__ . '/Fixtures/TestFile.sql');
         $this->schema->update();
-        $this->assertEquals($this->finalShowCreate, $this->showCreateTestTable());
+        $this->assertShowCreateEquals($this->finalShowCreate, $this->showCreateTestTable());
     }
     // }}}
     // {{{ testUpToDate
@@ -85,11 +104,11 @@ class SchemaDatabaseTest extends DepageTests_DatabaseTestCase
     {
         $this->schema->loadFile(__DIR__ . '/Fixtures/TestFile.sql');
         $this->schema->update();
-        $this->assertEquals($this->finalShowCreate, $this->showCreateTestTable());
+        $this->assertShowCreateEquals($this->finalShowCreate, $this->showCreateTestTable());
 
         $this->schema->loadFile(__DIR__ . '/Fixtures/TestFile.sql');
         $this->schema->update();
-        $this->assertEquals($this->finalShowCreate, $this->showCreateTestTable());
+        $this->assertShowCreateEquals($this->finalShowCreate, $this->showCreateTestTable());
     }
     // }}}
     // {{{ testDryRun
@@ -152,7 +171,7 @@ class SchemaDatabaseTest extends DepageTests_DatabaseTestCase
 
         // check if it's really there
         $expected = "CREATE TABLE `test` (\n  `uid` int(10) unsigned NOT NULL DEFAULT 0\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci";
-        $this->assertEquals($expected, $this->showCreateTestTable());
+        $this->assertShowCreateEquals($expected, $this->showCreateTestTable());
 
         // trigger exception
         $this->schema->loadFile(__DIR__ . '/Fixtures/TestFile.sql');
@@ -188,7 +207,7 @@ class SchemaDatabaseTest extends DepageTests_DatabaseTestCase
 
         // check if it's really there
         $expected = "CREATE TABLE `test` (\n  `uid` int(10) unsigned NOT NULL DEFAULT 0\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci";
-        $this->assertEquals($expected, $this->showCreateTestTable());
+        $this->assertShowCreateEquals($expected, $this->showCreateTestTable());
 
         // make information_schema unavailable
         $this->pdo->queryFail = 'SELECT TABLE_COMMENT FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = "test"  AND TABLE_SCHEMA=database() LIMIT 1';
