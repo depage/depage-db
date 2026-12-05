@@ -1,6 +1,12 @@
 depage-db
 =========
 
+Requirements
+------------
+
+- PHP >= 8.3
+- a PDO driver for the database you use
+
 PDO Wrapper
 ===========
 
@@ -25,6 +31,29 @@ Instruction tags
 - @@connection
     - marks table identifiers for replacement function
 
+A `@version` starts a step. `update()` runs every step after the one the table
+is on, so adding a version to an existing file applies only that step.
+
+`@tablename` names the table the file updates, and a file may only have one.
+
+`@connection` names a table the file refers to but does not own — the target of
+a foreign key, say. Those identifiers go through the replacement function too,
+so a reference stays pointing at the prefixed name:
+
+```sql
+# @tablename example
+# @connection _auth_user
+
+# @version 0.1
+    CREATE TABLE example (
+        uid int(10) unsigned NOT NULL DEFAULT '0',
+        CONSTRAINT fk FOREIGN KEY (uid) REFERENCES _auth_user (id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+
+Without the `@connection`, `_auth_user` would be left as it is and the foreign
+key would point at a table that does not exist.
+
 Example
 -------
 
@@ -47,6 +76,8 @@ Import/update in PHP
 --------------------
 
 ```php
+use Depage\Db\Schema;
+
 $schema = new Schema($pdo);
 $schema->setReplace(
     function ($tableName) {
@@ -54,7 +85,20 @@ $schema->setReplace(
     }
 );
 $schema->loadFile('schema.sql');
+$schema->update();
 ```
+
+`setReplace()` receives the table identifier of the file and returns the name
+it should have in the database. `update()` applies the statements whose version
+has not run yet, so running it again is a no-op and adding a version to the file
+applies only that step. `loadFile()` and `setReplace()` return the schema, so
+the calls chain.
+
+`dryRun()` returns the statements that `update()` would run, without running
+them, and adds a comment statement per version.
+
+`run()` consumes what was loaded, so a `loadFile()` belongs in front of every
+`update()` or `dryRun()` on the same object.
 
 Testing
 -------
