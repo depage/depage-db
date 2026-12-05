@@ -33,7 +33,7 @@ jobs:
           --health-timeout=5s
           --health-retries=10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Tests/PhpUnit.xml connects to host.docker.internal; on GitHub runners
       # that name does not exist, so point it at the service container here.
@@ -48,7 +48,7 @@ jobs:
           extensions: dom, xml, mbstring, pdo, pdo_mysql
           coverage: none
 
-      - uses: ramsey/composer-install@v3
+      - uses: ramsey/composer-install@v4
 
       - name: Run tests
         run: vendor/bin/phpunit --no-coverage --configuration Tests/PhpUnit.xml Tests/
