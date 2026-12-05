@@ -1,6 +1,6 @@
 <?php
 /**
- * @file    framework/Db/SqlParser.php
+ * @file    SqlParser.php
  *
  * depage database module
  *

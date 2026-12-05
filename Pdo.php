@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @file    framework/DB/Pdo.php
+ * @file    Pdo.php
  *
  * depage database module
  *

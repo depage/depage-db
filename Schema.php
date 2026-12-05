@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @file    framework/Db/Schema.php
+ * @file    Schema.php
  *
  * depage database module
  *
