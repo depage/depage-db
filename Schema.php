@@ -23,6 +23,7 @@ class Schema
     protected $updateData = [];
     protected $dryRun;
     protected $pdo = null;
+    protected $history = [];
     // }}}
 
     // {{{ constructor
@@ -189,18 +190,18 @@ class Schema
                 try {
                     $this->pdo->exec($statement);
                 } catch (\PDOException $e) {
-                    if (class_exists('\ReflectionClass', false)) {
-                        $PDOExceptionReflection = new \ReflectionClass('PDOException');
-                        $line = $PDOExceptionReflection->getProperty('line');
-                        $message = $PDOExceptionReflection->getProperty('message');
+                    // rewrite the line number of the exception to the
+                    // line of the statement in the schema file.
+                    // (setAccessible() is a no-op since PHP 8.1 and
+                    // deprecated since PHP 8.5, the properties of the
+                    // internal class are writable anyway)
+                    $PDOExceptionReflection = new \ReflectionClass('PDOException');
+                    $line = $PDOExceptionReflection->getProperty('line');
+                    $message = $PDOExceptionReflection->getProperty('message');
 
-                        $line->setAccessible(true);
-                        $line->setValue($e, $number);
-                        $line->setAccessible(false);
-                        $message->setAccessible(true);
-                        $message->setValue($e, preg_replace('/ at line [0-9]+$/', ' at line ' . $number, $message->getValue($e)));
-                        $message->setAccessible(false);
-                    }
+                    $line->setValue($e, $number);
+                    $message->setValue($e, preg_replace('/ at line [0-9]+$/', ' at line ' . $number, $message->getValue($e)));
+
                     throw $e;
                 }
             }

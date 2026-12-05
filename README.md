@@ -56,6 +56,20 @@ $schema->setReplace(
 $schema->loadFile('schema.sql');
 ```
 
+Testing
+-------
+
+The test suite uses PHPUnit 12.5 and is documented in
+[Docs/Testing.md](Docs/Testing.md). The database connection defaults
+to `host.docker.internal` and can be overridden with the
+`DB_DSN`, `DB_USER` and `DB_PASSWD` environment variables without
+editing any file.
+
+```bash
+composer install
+make test
+```
+
 License (dual)
 --------------
 

@@ -1,7 +1,8 @@
 RM = rm -rf
 
 test:
-	phpunit --configuration PHPUnit.xml .
+	../vendor/bin/phpunit --configuration PhpUnit.xml
 
 clean:
-	${RM} Report
+	${RM} .phpunit.cache
+

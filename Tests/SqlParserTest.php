@@ -2,11 +2,15 @@
 
 use Depage\Db\SqlParser;
 
-class SqlParserTest extends PHPUnit_Framework_TestCase
+class SqlParserTest extends PHPUnit\Framework\TestCase
 {
+    protected SqlParser $parser;
+
     // {{{ setUp
-    public function setUp()
+    protected function setUp(): void
     {
+        parent::setUp();
+
         $this->parser = new SqlParser();
     }
     // }}}

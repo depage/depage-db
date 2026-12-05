@@ -8,11 +8,14 @@ doc:
 	( cat Docs/Doxyfile ; echo "PROJECT_NUMBER=$(VERSION)" ) | doxygen -
 
 clean:
-	$(RM) Docs/depage-docu/ Docs/html/
+	$(RM) Docs/depage-docu/ Docs/html/ Tests/.phpunit.cache/
 
 .PHONY: all
 .PHONY: clean
 .PHONY: test
 .PHONY: doc
+
+test:
+	cd Tests ; $(MAKE) test
 
 

@@ -37,33 +37,44 @@ class SchemaTestClass extends Schema
 }
 // }}}
 
-class SchemaTest extends PHPUnit_Framework_TestCase
+class SchemaTest extends PHPUnit\Framework\TestCase
 {
+    protected SchemaTestClass $schema;
+
     // {{{ setUp
-    public function setUp()
+    protected function setUp(): void
     {
+        parent::setUp();
+
         $this->schema = new SchemaTestClass('');
     }
     // }}}
 
     // {{{ testLoadSpecificFileFail
-    /**
-     * @expectedException        depage\DB\Exceptions\SchemaException
-     * @expectedExceptionMessage File "fileDoesntExist.sql" doesn't exist or isn't readable.
-     */
     public function testLoadSpecificFileFail()
     {
+        $this->expectException('depage\DB\Exceptions\SchemaException');
+        $this->expectExceptionMessage('File "fileDoesntExist.sql" doesn\'t exist or isn\'t readable.');
+
         $this->schema->loadFile('fileDoesntExist.sql');
     }
     // }}}
     // {{{ testLoadGlobFailWarning
-    /**
-     * @expectedException        PHPUnit_Framework_Error_Warning
-     * @expectedExceptionMessage No file found matching "fileDoesntExist.sql".
-     */
     public function testLoadGlobFailWarning()
     {
-        $this->schema->loadGlob('fileDoesntExist.sql');
+        $caught = null;
+        set_error_handler(function ($no, $msg) use (&$caught) {
+            $caught = $msg;
+            return true;
+        }, E_USER_WARNING);
+
+        try {
+            $this->schema->loadGlob('fileDoesntExist.sql');
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame('No file found matching "fileDoesntExist.sql".', $caught);
     }
     // }}}
     // {{{ testLoadGlobFailExecution
@@ -75,44 +86,38 @@ class SchemaTest extends PHPUnit_Framework_TestCase
     }
     // }}}
     // {{{ testLoadNoTableName
-    /**
-     * @expectedException               depage\DB\Exceptions\SchemaException
-     * @expectedExceptionMessageRegExp  /Tablename tag missing in ".*Fixtures\/TestNoTableName\.sql"/
-     */
     public function testLoadNoTableName()
     {
+        $this->expectException('depage\DB\Exceptions\SchemaException');
+        $this->expectExceptionMessageMatches('/Tablename tag missing in ".*Fixtures\/TestNoTableName\.sql"/');
+
         $this->schema->loadGlob(__DIR__ . '/Fixtures/TestNoTableName.sql');
-        var_dump($this->schema);
-        die();
     }
     // }}}
     // {{{ testLoadMultipleTableNames
-    /**
-     * @expectedException               depage\DB\Exceptions\SchemaException
-     * @expectedExceptionMessageRegExp  /More than one tablename tags in ".*Fixtures\/TestMultipleTableNames\.sql"/
-     */
     public function testLoadMultipleTableNames()
     {
+        $this->expectException('depage\DB\Exceptions\SchemaException');
+        $this->expectExceptionMessageMatches('/More than one tablename tags in ".*Fixtures\/TestMultipleTableNames\.sql"/');
+
         $this->schema->loadGlob(__DIR__ . '/Fixtures/TestMultipleTableNames.sql');
     }
     // }}}
     // {{{ testLoadUnversionedCode
-    /**
-     * @expectedException               depage\DB\Exceptions\SchemaException
-     * @expectedExceptionMessageRegExp  /There is code without version tags in ".*Fixtures\/TestUnversionedCode\.sql" at line 4/
-     */
     public function testLoadUnversionedCode()
     {
+        $this->expectException('depage\DB\Exceptions\SchemaException');
+        $this->expectExceptionMessageMatches('/There is code without version tags in ".*Fixtures\/TestUnversionedCode\.sql" at line 4/');
+
         $this->schema->loadGlob(__DIR__ . '/Fixtures/TestUnversionedCode.sql');
     }
     // }}}
     // {{{ testLoadIncompleteFile
-    /**
-     * @expectedException               depage\DB\Exceptions\SchemaException
-     * @expectedExceptionMessageRegExp  /Incomplete statement at the end of ".*Fixtures\/TestIncompleteFile\.sql"/
-     */
     public function testLoadIncompleteFile()
     {
+        $this->expectException('depage\DB\Exceptions\SchemaException');
+        $this->expectExceptionMessageMatches('/Incomplete statement at the end of ".*Fixtures\/TestIncompleteFile\.sql"/');
+
         $this->schema->loadGlob(__DIR__ . '/Fixtures/TestIncompleteFile.sql');
     }
     // }}}
@@ -158,16 +163,24 @@ class SchemaTest extends PHPUnit_Framework_TestCase
     }
     // }}}
     // {{{ testProcessUnknownVersionWarning
-    /**
-     * @expectedException        PHPUnit_Framework_Error_Warning
-     * @expectedExceptionMessage Current table version (bogus version) not in schema file.
-     */
     public function testProcessUnknownVersionWarning()
     {
-        $this->schema->tableExists = true;
-        $this->schema->currentTableVersion = 'bogus version';
-        $this->schema->loadGlob(__DIR__ . '/Fixtures/TestFile.sql');
-        $this->schema->update();
+        $caught = null;
+        set_error_handler(function ($no, $msg) use (&$caught) {
+            $caught = $msg;
+            return true;
+        }, E_USER_WARNING);
+
+        try {
+            $this->schema->tableExists = true;
+            $this->schema->currentTableVersion = 'bogus version';
+            $this->schema->loadGlob(__DIR__ . '/Fixtures/TestFile.sql');
+            $this->schema->update();
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame('Current table version (bogus version) not in schema file.', $caught);
     }
     // }}}
     // {{{ testProcessUnknownVersionExecution
@@ -378,12 +391,11 @@ class SchemaTest extends PHPUnit_Framework_TestCase
     }
     // }}}
     // {{{ testTagSubstringException
-    /**
-     * @expectedException        depage\DB\Exceptions\SchemaException
-     * @expectedExceptionMessage Tags cannot be substrings of each other
-     */
     public function testTagSubstringException()
     {
+        $this->expectException('depage\DB\Exceptions\SchemaException');
+        $this->expectExceptionMessage('Tags cannot be substrings of each other');
+
         $this->schema->loadFile(__DIR__ . '/Fixtures/TestTagSubstring.sql');
     }
     // }}}
