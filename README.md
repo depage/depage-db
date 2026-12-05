@@ -23,12 +23,12 @@ can also be templates to allow for prefixing/replacement of table identifiers.
 Instruction tags
 ----------------
 
-- @@version
+- `@version`
     - mandatory, labels the following code with a version identifier
-- @@tablename
+- `@tablename`
     - mandatory, declares database tablename to be updated
     - marks table identifier for replacement function
-- @@connection
+- `@connection`
     - marks table identifiers for replacement function
 
 A `@version` starts a step. `update()` runs every step after the one the table
