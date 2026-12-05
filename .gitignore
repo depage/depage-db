@@ -9,3 +9,4 @@
 # doxygen theme and generated documentation
 /Docs/depage-docu/
 /Docs/html/
+/.php-cs-fixer.cache
