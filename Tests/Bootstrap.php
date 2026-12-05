@@ -51,6 +51,33 @@ function depage_test_setting(string $name): string
 }
 
 /**
+ * Reports an unreachable test database with the settings that were tried.
+ *
+ * This library is the database layer, so unlike the other depage packages it
+ * has no fallback: every test needs a connection and a missing one is a
+ * failure, not a skip. The plain PDO exception only reports the dsn string,
+ * so the surrounding context is added here to make a misconfigured run easy
+ * to diagnose.
+ */
+function depage_test_database_unreachable(string $dsn): \RuntimeException
+{
+    return new \RuntimeException(
+        "the test database is not reachable.\n"
+        . "DB_DSN=" . $dsn . "\n"
+        . "DB_USER=" . depage_test_setting('DB_USER') . "\n"
+        . "\n"
+        . "Every test in this package needs a database. Point the suite at one\n"
+        . "by setting the environment variables, or start one locally:\n"
+        . "\n"
+        . "    docker run --name depage-db-test -e MYSQL_DATABASE=test_db \\\n"
+        . "        -e MYSQL_USER=test_db_user -e MYSQL_PASSWORD=test_db_password \\\n"
+        . "        -e MYSQL_ROOT_PASSWORD=root -p 3306:3306 -d mariadb:11\n"
+        . "\n"
+        . "See Docs/Testing.md for the details."
+    );
+}
+
+/**
  * Base class for the test cases that need a database connection.
  *
  * The connection is configured in Tests/PhpUnit.xml, the credentials are
@@ -67,11 +94,18 @@ abstract class DepageTests_DatabaseTestCase extends PHPUnit\Framework\TestCase
     {
         parent::setUp();
 
-        $this->pdo = new PDOTestClass(
-            depage_test_setting('DB_DSN'),
-            depage_test_setting('DB_USER'),
-            depage_test_setting('DB_PASSWD'),
-        );
+        $dsn = depage_test_setting('DB_DSN');
+
+        try {
+            $this->pdo = new PDOTestClass(
+                $dsn,
+                depage_test_setting('DB_USER'),
+                depage_test_setting('DB_PASSWD'),
+            );
+        } catch (\PDOException $e) {
+            throw depage_test_database_unreachable($dsn);
+        }
+
         $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $this->pdo->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
     }
